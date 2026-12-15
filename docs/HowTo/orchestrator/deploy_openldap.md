@@ -5,7 +5,7 @@
 Orchestrator deploys the `omnia_auth` OpenLDAP container on the OIM when the
 selected deployment catalog contains an OpenLDAP group. The source derives the
 LDAP search base from `SYSTEM_DOMAIN_NAME`, uses `SYSTEM_ADMIN_NIC_IPV4` as the
-LDAP server address, collects the OpenLDAP database username and password in
+LDAP server address (and, in a dual-stack deployment, serves LDAP and LDAPS over IPv6 as well), collects the OpenLDAP database username and password in
 an Ansible Vault file, generates TLS material, and configures LDAP clients
 during Slurm provisioning. The default Kubernetes bolt-on list does not
 configure an OpenLDAP client, but it can be enabled with the supported
@@ -17,6 +17,7 @@ OpenLDAP selection is catalog-driven. There is no `ldap_enabled` input and no
 ## Prerequisites
 
 - Complete the [OpenCHAMI deployment prerequisites](deploy_openchami.md).
+- In a dual-stack deployment, the server certificate carries the OIM name, the OIM IPv4 address, and the OIM IPv6 address, and nodes connect to `ldaps://<OIM name>:636` or `ldap://<OIM name>`. An existing certificate is not replaced automatically; the run lists the missing identities. Dual-stack nodes use the SSSD lookup order `ipv6_first`. In SSL mode, the client URI uses the `ldaps://` scheme on port 636. See [Configure Admin-Network Dual-Stack](configure_admin_network_dual_stack.md).
 - Ensure the catalog used by Orchestrator contains the required OpenLDAP group.
   Orchestrator derives `openldap_support` when a case-sensitive catalog group
   name contains the lowercase text `openldap`.

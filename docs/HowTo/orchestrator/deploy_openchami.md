@@ -35,6 +35,12 @@ set on the OIM.
 ## Prerequisites
 
 - Run the workflow on the OIM with root or equivalent privileges.
+- In a dual-stack deployment, enable dual-stack on the OIM first and set
+  `admin_addr_mode: "dual-stack"`. The HAProxy front end then accepts IPv4 and IPv6
+  connections for SMD, boot-service, metadata-service, and tokensmith, CoreDNS binds
+  the OIM IPv6 address, and the deployment fails, naming the service and address, if
+  an IPv6 bind fails. The boot network and the HAProxy front end for boot stay IPv4. See
+  [Configure Admin-Network Dual-Stack](configure_admin_network_dual_stack.md).
 - Ensure `/etc/omnia/omnia.env` has been created and the configured system
   hostname, domain, and admin IP match the OIM. `SYSTEM_DOMAIN_NAME` must be a
   non-empty domain and `SYSTEM_ADMIN_NIC_IPV4` must be assigned locally.

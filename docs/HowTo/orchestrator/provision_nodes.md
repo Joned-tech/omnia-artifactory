@@ -24,10 +24,12 @@ The source recognizes these categories:
   requires a successful `repo_status.yml`, a valid Pulp public certificate, and
   a successful `build_status.yml` containing an image for each functional
   group.
-- Provide the mapping with the exact 12 case-sensitive columns documented in
+- Provide the mapping with the canonical header documented in
   [PXE mapping file](../../Reference/SampleFiles/pxe_mapping_file.md), including
-  `IB_NIC_NAME`, `IB_IPV4`, and `IB_IPV6`. Optional cells may be empty, but
-  columns must not be removed.
+  `IB_NIC_NAME`, `IB_IPV4`, `IB_IPV6`, `ADMIN_IPV6`, and `BMC_IPV6`. Optional cells may be
+  empty. The earlier headers with `ADMIN_IP` and `BMC_IP` are accepted for one release.
+- For a dual-stack admin network, complete
+  [Configure Admin-Network Dual-Stack](configure_admin_network_dual_stack.md) first.
 - Use unique hostnames, normalized admin MAC addresses, and admin IPs. Every
   nonempty service tag and InfiniBand IP must also be unique. Hostnames must be
   lowercase, must not begin with a number, and must not contain underscores,
@@ -159,6 +161,9 @@ configurations, metadata, admin interfaces, or hostname assignments are
 reported in warning arrays and can therefore coexist with
 `overall_status: success`.
 
+In a dual-stack deployment, also review the per-node IPv6 report. See
+[Configure Admin-Network Dual-Stack](configure_admin_network_dual_stack.md#verification).
+
 After PXE boot, inspect the two PXE-specific artifacts as well:
 
 ```bash title="Run on: OIM"
@@ -224,7 +229,7 @@ Then retry the appropriate phases:
 
 **PXE boot reports no BMC hosts**
 
-Populate the named `BMC_IP` field in every physical-node row. Ensure the OIM can
+Populate the named `BMC_IPV4` field (earlier name: `BMC_IP`) in every physical-node row. Ensure the OIM can
 reach each iDRAC and rerun `--tags pxeboot`.
 
 **Node registration times out**

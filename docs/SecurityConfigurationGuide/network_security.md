@@ -38,6 +38,8 @@ Omnia configures the following ports for use by third-party tools installed by O
 |9000|TCP|MinIO S3 API|Manager (OIM)|
 |9001|TCP|MinIO Console|Manager (OIM)|
 
+In a dual-stack deployment, allow the same ports over IPv6 as over IPv4 for each exposed OIM service: DNS (53), HAProxy (80, 443, 8404), NTP (123), LDAP and LDAPS (389, 636), the Pulp port (2225), the registry (5000), and MinIO (9000, 9001). IPv6 exposure equals IPv4 exposure. DHCPv6 (UDP 547) and Router Advertisements (ICMPv6 type 134) are not opened. Omnia never starts a Router Advertisement service on the OIM, and it adds a firewall rule that drops IPv6 traffic between OIM network interfaces other than to and from the container network. Configure RA guard and DHCPv6 snooping on the node-facing switch ports.
+
 ### Kubernetes Port Requirements
 
 | Port Number | Protocol | Service | Type of Node |

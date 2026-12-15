@@ -44,7 +44,7 @@ repo_status.yml + catalog JSON       build_status.yml       pxe_mapping_file.csv
 - Place the discovery-produced PXE mapping in the active project's
   Orchestrator input directory, or configure an override in
   `orchestrator_config.yml`.
-- Configure the OIM environment, including `SYSTEM_ADMIN_NIC_IPV4`, the optional `SYSTEM_ADMIN_NIC_IPV6`,
+- Configure the OIM environment, including `SYSTEM_ADMIN_NIC_IPV4`,
   `SYSTEM_HOSTNAME`, `SYSTEM_DOMAIN_NAME`, `OMNIA_DATA_PATH`, the optional
   `ORCHESTRATOR_DATA_PATH`, and `OMNIA_PROJECT_NAME`. `OMNIA_DATA_PATH`
   defaults to `/opt/omnia`, and `OMNIA_PROJECT_NAME` defaults to
@@ -206,7 +206,6 @@ readiness, provisioning, and conditional PXE boot. Cleanup, upgrade, and rollbac
 | [Deploy Slurm](deploy_slurm.md) | Configure Slurm and login functional groups, storage, and Slurm configuration. |
 | [Deploy Kubernetes](deploy_kubernetes.md) | Configure service Kubernetes functional groups, HA, networking, and storage. |
 | [Provision Nodes](provision_nodes.md) | Run the complete or staged provisioning and PXE-boot workflow. |
-| [Configure Admin-Network Dual-Stack](configure_admin_network_dual_stack.md) | Declare admin IPv6 addresses, provision dual-stack nodes after IPv4 PXE, and serve OIM provisioning, DNS, time, and directory services over IPv6. |
 | [Upgrade Orchestrator](upgrade_orchestrator.md) | Review the current OpenCHAMI and OpenLDAP upgrade workflow, its automation limits, and the mandatory post-upgrade checks. |
 | [Clean Up Orchestrator](cleanup_orchestrator.md) | Review and run full, credential-only, or component-specific destructive cleanup. |
 | [Add Nodes](../../Operations/add_nodes.md) | Register and configure new nodes, then boot only the new physical nodes through a custom PXE inventory. |
@@ -258,7 +257,7 @@ runtime records under `$orchestrator_path/output/$OMNIA_PROJECT_NAME/`:
 | `orchestrator_status.yml` | Overall status and per-node results. The PXE flow records the PXE or node-registration failure stage. |
 | `provisioning_report.yml` | Expected and SMD-registered node counts plus missing boot and metadata configurations. |
 | `orchestrator_inventory.yml` | Generated inventory for all mapped nodes. `kube_vip_group` is included only when a `service_kube_` functional group is mapped and a valid HA configuration supplies the VIP. |
-| `bmc_group_data.csv` | Generated BMC inventory data. The OIM is included only when `primary_oim_bmc_ipv4` is set in `network_spec.yml`. |
+| `bmc_group_data.csv` | Generated BMC inventory data. The OIM is included only when `primary_oim_bmc_ip` is set in `network_spec.yml`. |
 | `failed_nodes.json` | Detailed failures from iDRAC PXE boot or node-registration. |
 | `pxeboot_status.yml` | PXE initiation and optional node-registration verification for every node selected by the PXE inventory. |
 

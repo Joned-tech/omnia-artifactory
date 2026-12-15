@@ -88,8 +88,7 @@ PXE workflow:
   -e pxeboot_inventory=/path/to/reprovision_mapping.csv
 ```
 
-The subset must contain, at minimum, the named columns `BMC_IPV4`, `ADMIN_IPV4`
-(earlier names: `BMC_IP`, `ADMIN_IP`),
+The subset must contain, at minimum, the named columns `BMC_IP`, `ADMIN_IP`,
 `HOSTNAME`, and `SERVICE_TAG`, with unique, valid BMC and admin IP addresses.
 Keep the canonical mapping complete and valid. Do not replace it with a subset
 to select reboot targets: `provision` treats the canonical mapping as desired
@@ -208,14 +207,6 @@ For a combined Orchestrator operation, `--tags execute` runs provisioning and
 then runs PXE boot when `enable_pxe_boot: true` is configured. The staged
 commands above are recommended for maintenance because each phase can be
 verified separately.
-
-## Make an installed node dual-stack
-
-After you enable dual-stack on an installed cluster, a provisioned node stays
-IPv4-only. Enter its `ADMIN_IPV6` in the mapping and reprovision it, one node at a
-time. The report shows the node's IPv6 as applied, and DNS and SMD then publish its
-IPv6 records. For details, see
-[Configure Admin-Network Dual-Stack](../HowTo/orchestrator/configure_admin_network_dual_stack.md#enable-dual-stack-on-an-installed-cluster).
 
 ## Shared Storage Cleanup
 

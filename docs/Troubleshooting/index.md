@@ -65,7 +65,6 @@ Slurm, Kubernetes, networking, storage, and authentication issues - Node provisi
 | --- | --- |
 | [Orchestrator Issues](orchestrator/orchestrator.md) | General Orchestrator module issues |
 | [Provisioning Issues](orchestrator/provisioning.md) | Node provisioning and PXE boot issues |
-| [Dual-Stack Admin-Network Issues](orchestrator/admin_network_dual_stack.md) | Admin-network IPv6 inputs, mapping file, root file system endpoint, node IPv6 assignment, and OIM services in dual-stack |
 | [Slurm Issues](orchestrator/slurm.md) | Slurm job scheduling and configuration issues |
 | [Kubernetes Issues](orchestrator/kubernetes.md) | Kubernetes service cluster issues |
 | [OpenCHAMI Issues](orchestrator/openchami.md) | OpenCHAMI provisioning stack issues |

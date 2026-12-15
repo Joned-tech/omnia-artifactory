@@ -112,8 +112,6 @@ Image Build Manager, not a user-configurable input), and a usable S3 endpoint. F
 image records supply the boot artifacts. A standalone `pxeboot` run does not
 read this file.
 
-Orchestrator uses `s3_configurations.endpoint_url` for the root file system URL when cluster DNS is enabled and `s3_configurations.boot_endpoint_url` when cluster DNS is disabled, because the boot network is IPv4-only. In `ipv4-only` mode it always uses the IPv4 boot endpoint. Before any node is set to PXE boot, Orchestrator checks the endpoint and stops if it cannot be used. A `build_status.yml` from an earlier release has no `boot_endpoint_url`; Orchestrator then uses `endpoint_url` when it is an IPv4 address and otherwise asks you to rebuild the status file.
-
 #### Structure
 
 ```yaml
@@ -121,8 +119,7 @@ overall_status: "success"
 image_build_type: "image-thrillhouse"
 
 s3_configurations:
-  endpoint_url: "http://oim.example.com:9000"
-  boot_endpoint_url: "http://192.0.2.10:9000"
+  endpoint_url: "http://192.0.2.10:9000"
   bucket: "boot-images"
 
 functional_group_images:
@@ -153,12 +150,12 @@ the handoff is not automatic.
 
 #### Structure
 
-The first row must contain the following column names. Each
+The first row must contain the following column names in this order. Each
 subsequent row describes one node.
 
 ```csv
-FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IPV4,BMC_MAC,BMC_IPV4,IB_NIC_NAME,IB_IPV4,IB_IPV6,ADMIN_IPV6,BMC_IPV6
-slurm_node_rhel_10_0_x86_64,grp1,ABC1234,PARENT1,slurm-node1,02:00:00:00:00:11,192.0.2.11,02:00:00:00:00:12,198.51.100.11,InfiniBand.Slot.7-1,203.0.113.11,,,
+FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IPV4,IB_IPV6
+slurm_node_rhel_10_0_x86_64,grp1,ABC1234,PARENT1,slurm-node1,02:00:00:00:00:11,192.0.2.11,02:00:00:00:00:12,198.51.100.11,InfiniBand.Slot.7-1,203.0.113.11,
 ```
 
 Custom Repository Manager and Image Build Manager output paths can be set in
@@ -166,14 +163,13 @@ Custom Repository Manager and Image Build Manager output paths can be set in
 `$OMNIA_DATA_PATH/orchestrator/input/$OMNIA_PROJECT_NAME/pxe_mapping_file.csv`.
 Generated producer outputs remain authoritative.
 
-`FUNCTIONAL_GROUP_NAME`, `GROUP_NAME`, `HOSTNAME`, `ADMIN_MAC`, and `ADMIN_IPV4`
+`FUNCTIONAL_GROUP_NAME`, `GROUP_NAME`, `HOSTNAME`, `ADMIN_MAC`, and `ADMIN_IP`
 are required for each node. `SERVICE_TAG` is optional, but a nonempty value
 must be alphanumeric and unique. Physical PXE operations also use the BMC
 fields. `IB_NIC_NAME`, `IB_IPV4`, and `IB_IPV6` are supplied for nodes that use
 InfiniBand. `IB_IPV4` and `IB_IPV6` replace the legacy `IB_IP` column. The
-11-column format with `IB_IP` is also accepted without migration. `ADMIN_IPV6` and `BMC_IPV6` are optional.
-Orchestrator locates columns by name. The earlier names `ADMIN_IP` and `BMC_IP` are
-accepted for one release. See [PXE mapping file](../SampleFiles/pxe_mapping_file.md).
+11-column format with `IB_IP` is also accepted without migration. Keep all 12
+columns in the exact order shown, including columns whose values are optional.
 
 ##### XNAME column handling
 
@@ -213,8 +209,7 @@ and `failed_nodes.json` use schema version `1.0`.
 | `orchestrator_status.yml` | Stable aggregate containing the provisioning and PXE phase states. |
 | `provisioning_report.yml` | Expected and registered node counts, missing nodes, and missing boot or metadata configurations. |
 | `orchestrator_inventory.yml` | Generated Ansible inventory for mapped nodes. `kube_vip_group` is included only when a mapped functional group starts with `service_kube_` and a Kubernetes VIP is available. |
-| `bmc_group_data.csv` | BMC inventory generated for downstream iDRAC telemetry. It includes an OIM row only when `Networks.admin_network.primary_oim_bmc_ipv4` is set.  The header is `BMC_IP,GROUP_NAME,PARENT,BMC_IPV6`; the trailing `BMC_IPV6` column is optional and empty for nodes without a value. |
-| Dual-stack report | Per-node report: the declared admin IPv6, its state (applied, not declared, or failed with the reason), and the address family used for OIM service access. Produced only when `admin_addr_mode` is `dual-stack`. |
+| `bmc_group_data.csv` | BMC inventory generated for downstream iDRAC telemetry. It includes an OIM row only when `Networks.admin_network.primary_oim_bmc_ip` is set. |
 | `failed_nodes.json` | Per-node failures produced by the iDRAC PXE-boot and registration flow. |
 | `pxeboot_status.yml` | PXE initiation and optional node-verification results for every selected node. |
 | `orchestrator_state.yml` | Persisted feature flags used by subsequent and standalone flows. |

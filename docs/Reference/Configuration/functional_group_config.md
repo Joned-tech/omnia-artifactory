@@ -102,7 +102,7 @@ The platform parameters are the boot image location (`root=live:`), `ip=dhcp`,
 `rd.live.image`, `rd.live.ram`, `rd.neednet`, the `console` settings, and the
 metadata-service parameters. The optional Omnia defaults are `nomodeset`, `ro`,
 the `rd.driver.blacklist` and `modprobe.blacklist` driver lists, `libata.force`,
-`rd.luks=0`, `rd.md=0`, `rd.dm=0`, `selinux=0`, `apparmor=0`, and `ip6=off` (not set when `admin_addr_mode` is `dual-stack`).
+`rd.luks=0`, `rd.md=0`, `rd.dm=0`, `selinux=0`, `apparmor=0`, and `ip6=off`.
 
 !!! warning
 

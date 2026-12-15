@@ -17,9 +17,9 @@ configured bolt-ons, and regenerates reports and inventories.
 - Complete the [Provision Nodes](../HowTo/orchestrator/provision_nodes.md)
   procedure for the existing cluster.
 - Discover the new hardware and collect all required mapping values. For
-  physical nodes, ensure that every `BMC_IPV4` is reachable and that the BMC
+  physical nodes, ensure that every `BMC_IP` is reachable and that the BMC
   credentials stored by Orchestrator work for every new server.
-- Ensure that `HOSTNAME`, `ADMIN_MAC`, and `ADMIN_IPV4` are unique across the
+- Ensure that `HOSTNAME`, `ADMIN_MAC`, and `ADMIN_IP` are unique across the
   complete primary mapping. Non-empty `SERVICE_TAG` and `IB_IP` values must
   also be unique.
 - Ensure that Image Build Manager's `build_status.yml` reports
@@ -28,9 +28,7 @@ configured bolt-ons, and regenerates reports and inventories.
   accessible from the OIM.
 - If a new functional group was added to the catalog, rerun Repository Manager and
   Image Build Manager before running Orchestrator.
-- In a dual-stack deployment, enter `ADMIN_IPV6` for each new node, inside the admin
-  IPv6 prefix and unique. A node without it is added as IPv4-only.
-- Confirm that every new `ADMIN_IPV4` belongs to the primary admin subnet or one
+- Confirm that every new `ADMIN_IP` belongs to the primary admin subnet or one
   of the additional admin subnets configured in `network_spec.yml`.
 - Preserve the order of all existing rows in `pxe_mapping_file.csv`. Append new
   rows at the end. Reordering existing rows can change the generated XNAME
@@ -65,7 +63,7 @@ configured bolt-ons, and regenerates reports and inventories.
    current order. Add new rows at the end of the file.
 
     ```text title="Required primary mapping header"
-    FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IPV4,BMC_MAC,BMC_IPV4,IB_NIC_NAME,IB_IPV4,IB_IPV6,ADMIN_IPV6,BMC_IPV6
+    FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IP
     ```
 
     !!! warning
@@ -87,12 +85,12 @@ configured bolt-ons, and regenerates reports and inventories.
    column names. Column order is not significant.
 
     ```text title="File: new_nodes.csv"
-    BMC_IPV4,ADMIN_IPV4,HOSTNAME,SERVICE_TAG
+    BMC_IP,ADMIN_IP,HOSTNAME,SERVICE_TAG
     172.17.107.51,172.16.107.51,nid001,ABC1234
     172.17.107.52,172.16.107.52,nid002,DEF5678
     ```
 
-   `BMC_IPV4` and `ADMIN_IPV4` (earlier names: `BMC_IP` and `ADMIN_IP`) must contain valid, non-empty IPv4 addresses and
+   `BMC_IP` and `ADMIN_IP` must contain valid, non-empty IPv4 addresses and
    must be unique within this CSV. `HOSTNAME` and `SERVICE_TAG` should match
    the corresponding rows in the primary mapping.
 
@@ -168,7 +166,7 @@ configured bolt-ons, and regenerates reports and inventories.
 
    When `enable_node_registration: true`, Orchestrator verifies each node by:
 
-   - Connecting to its `ADMIN_IPV4` using passwordless root SSH.
+   - Connecting to its `ADMIN_IP` using passwordless root SSH.
    - Confirming that the node booted after the current PXE request.
    - Waiting for `cloud-init` to complete successfully.
 
@@ -291,7 +289,7 @@ Review `failure_stage` and `verification_state` in `pxeboot_status.yml` or
   Redfish support, the configured boot override, and whether the restart
   request succeeded.
 - For `failure_stage: node_registration`, check passwordless root SSH from the
-  OIM to the node's `ADMIN_IPV4`.
+  OIM to the node's `ADMIN_IP`.
 - `verification_state: unreachable` means passwordless root SSH did not
   succeed.
 - `verification_state: stale_boot` means the node is reachable, but its current

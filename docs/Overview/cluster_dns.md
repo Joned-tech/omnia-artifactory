@@ -21,8 +21,7 @@ task-oriented procedure.
 - Complete the common OIM setup and stage the Orchestrator inputs.
 - Provide a valid `pxe_mapping_file.csv` and the successful Repository Manager
   and Image Build Manager outputs required by Orchestrator.
-- Configure `SYSTEM_ADMIN_NIC_IPV4` (and, for dual-stack, `SYSTEM_ADMIN_NIC_IPV6`) and
-  `SYSTEM_DOMAIN_NAME` for the OIM.
+- Configure `SYSTEM_ADMIN_NIC_IPV4` and `SYSTEM_DOMAIN_NAME` for the OIM.
 - In `network_spec.yml`, configure reachable DNS forwarders in
   `Networks.admin_network.dns`. The generated Corefile forwards queries outside
   the Omnia cluster zone to these addresses.
@@ -59,28 +58,6 @@ When Orchestrator provisions a target category with Cluster DNS enabled, it:
   overwriting it; and
 - adds a service Kubernetes CoreDNS forward block for the cluster domain when
   service Kubernetes is selected.
-
-### Dual-stack
-
-When `admin_addr_mode` is `dual-stack`:
-
-- CoreDNS publishes A and AAAA records for the OIM name, which also serves as the
-  MinIO endpoint name, and answers A, AAAA, and PTR queries for nodes over IPv4 and
-  IPv6 transport. Names that Omnia does not publish resolve through the DNS
-  forwarders in `admin_network.dns`.
-- AAAA and PTR records for a node, including a node with a custom hostname, exist
-  only after the node holds its IPv6 address. A node whose address is not applied has
-  no AAAA record.
-- Node `/etc/resolv.conf` lists the OIM IPv4 address and, on dual-stack nodes, the OIM
-  IPv6 address.
-- When Cluster DNS is disabled, each node `/etc/hosts` maps the OIM name to the OIM
-  IPv4 address and, for dual-stack nodes, the OIM IPv6 address. An explicit Pulp name
-  that differs from the OIM name is listed on the same line.
-- In `ipv4-only` mode, no OIM name record is added and the generated Corefile is
-  unchanged.
-
-For the full procedure, see
-[Configure Admin-Network Dual-Stack](../HowTo/orchestrator/configure_admin_network_dual_stack.md).
 
 ## Enable Cluster DNS
 
@@ -196,13 +173,6 @@ Cluster DNS is enabled by default. If you have disabled it and want to re-enable
 
     Confirm that it contains a forward block for `<SYSTEM_DOMAIN_NAME>` whose
     target is `<SYSTEM_ADMIN_NIC_IPV4>`.
-
-5. In a dual-stack deployment, query the AAAA and PTR records:
-
-    ```bash title="Run on: OIM host"
-    dig +short AAAA nid001.<SYSTEM_DOMAIN_NAME> @<SYSTEM_ADMIN_NIC_IPV6>
-    dig +short -x <node-IPv6> @<SYSTEM_ADMIN_NIC_IPV6>
-    ```
 
 ## Disable Cluster DNS
 

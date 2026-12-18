@@ -92,6 +92,42 @@ Kafka pods on local storage run as user and group ID 1001, and the pod
 
 ## Configure Kafka local storage
 
+### Discover the disks before you configure
+
+Before you write `storage_config.yml`, you can list the block devices, PCIe
+slots, and serial numbers of the nodes with the Omnia disk discovery utility.
+
+1. In a stateless PXE environment, the storage controller drivers can be
+   unloaded when the node boots. Make sure the drivers are loaded on each target
+   node:
+
+    ```bash title="Run on: each target node"
+    modprobe megaraid_sas   # PERC and other LSI RAID controllers
+    modprobe ahci           # SATA and BOSS controllers
+    modprobe nvme           # NVMe drives
+    modprobe sd_mod         # SCSI disks
+    udevadm settle --timeout=30
+    ```
+
+2. Run the utility from the OIM and pass the PXE mapping file:
+
+    ```bash title="Run on: OIM"
+    source /etc/profile.d/omnia-env.sh
+    python3 <path_to_disk_discovery_utility> \
+      --pxe-csv "$OMNIA_DATA_PATH/orchestrator/input/$OMNIA_PROJECT_NAME/pxe_mapping_file.csv"
+    ```
+
+    The utility prints one table for each node:
+
+    ```text
+    NODE: <node_name>  |  IP: <node_ip>  |  Service Tag: <service_tag>  |  Group: <functional_group>
+      DEVICE     SIZE      TYPE   PCIE SLOT   TGT ID   SERIAL / DISK ID             MODEL / STATUS
+      /dev/sda   446.6 GB  SSD    Slot 8      0        <disk_serial_or_id>          <controller_model>
+    ```
+
+3. In `node_overrides`, select the disk either by its serial number or WWN
+   (`disk_id`), or by the PCIe slot and target ID (`slot: 8`, `target_id: 0`).
+
 ### Configure `storage_config.yml`
 
 1. Open the Orchestrator storage configuration:
@@ -403,3 +439,40 @@ For maintenance and recovery procedures, see
 ## Troubleshooting
 
 See [Kafka local storage issues](../../Operations/kafka_local_storage_runbook.md#troubleshooting).
+
+### A node receives the Kafka label late
+
+When a worker prepares its Kafka disk, `local-disk-prep.sh` writes
+`status-<node_ip>.json` with `"result": "ok"` to the `local_disk_mapping`
+directory under the `nfs_k8s` mount point. The label
+`omnia.dell.com/kafka-storage=true` is applied afterwards by
+`local-disk-prep.sh --label-only`. That step needs the node to have completed
+`kubeadm join` and to have a working `/etc/kubernetes/kubelet.conf`. If the join
+is delayed, for example by network latency, the label is applied late.
+
+1. Check that the node joined Kubernetes:
+
+    ```bash title="Run on: OIM or Kubernetes control plane"
+    kubectl get node <node_ip>
+    ```
+
+2. Check the status file of the node:
+
+    ```bash title="Run on: OIM"
+    cat <nfs_k8s_mount_point>/local_disk_mapping/status-<node_ip>.json
+    ```
+
+3. If the node is `Ready` and the result is `ok` but the label is missing, apply
+   the label on the node:
+
+    ```bash title="Run on: the affected node"
+    /usr/local/bin/local-disk-prep.sh \
+      --label-only \
+      --purpose kafka \
+      --entry <entry_name> \
+      --node <node_ip> \
+      --status-dir <nfs_k8s_mount_point>/local_disk_mapping
+    ```
+
+    `<entry_name>` is the `name` of the `purpose: kafka` entry in
+    `storage_config.yml`.

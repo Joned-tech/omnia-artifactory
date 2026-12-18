@@ -224,6 +224,9 @@ local_storage:
 | `fs_type` | `etcd`: Yes. `kafka`: not allowed | Filesystem that Orchestrator creates on the ETCD disk. Orchestrator creates `ext4` or `xfs`. |
 | `mount_point` | `kafka`: not allowed | The ETCD disk is mounted at `/var/lib/etcd`. |
 | `volume_group` | `kafka`: Yes. `etcd`: not used | Name of the LVM volume group on the Kafka disk. Use `omnia-kafka-vg`; all Kafka entries must use one name. |
+| `slot` | No | PCIe slot number (0 to 64) of the storage controller that hosts the disk. Use it for PERC RAID and BOSS controllers. |
+| `target_id` | No | SCSI target ID or virtual disk ID (0 to 255). Default: `0`. Requires `slot`. |
+| `extra_mounts` | No | `etcd` only. Additional logical volumes that Orchestrator creates on the dedicated ETCD disk with host-level LVM. See [Extra mounts on the ETCD disk](#extra-mounts-on-the-etcd-disk). |
 | `node_overrides` | No | Per-node disk selection. See the following table. |
 
 Each `node_overrides` item has these keys:
@@ -231,10 +234,51 @@ Each `node_overrides` item has these keys:
 | Key | Description |
 |---|---|
 | `node` | Admin IP address of a node in the entry's functional groups. For `enabled: false` on a `kafka` entry, it can also be a range written as `start_ip-end_ip`, with at most 256 addresses. |
-| `disk_id` | Serial number or WWN of the disk on that node. Required unless `enabled` is `false`. |
+| `disk_id` | Serial number or WWN of the disk on that node. Required unless `enabled` is `false`, or unless you set `slot` instead. |
+| `slot` | Optional. PCIe slot number of the storage controller on that node. Use it instead of `disk_id`, with an optional `target_id`. |
+| `target_id` | Optional. SCSI target ID or virtual disk ID on that node. Requires `slot`. |
 | `disk_type` | Optional. Overrides the entry's `disk_type` for the node. |
 | `disk_identity` | Optional. Overrides the entry's `disk_identity` for the node. |
 | `enabled` | Optional. `false` declares a node without a Kafka disk. The node joins Kubernetes, reports the status `disabled`, changes no disk, and never receives the Kafka label. When `enabled` is `false`, do not set `disk_id`, `disk_type`, or `disk_identity`. Not allowed for `etcd`. |
+
+### Extra mounts on the ETCD disk
+
+For a `purpose: etcd` entry, `extra_mounts` carves additional logical volumes
+from the ETCD disk. Orchestrator places the disk in the volume group
+`omnia-etcd-vg`. The ETCD logical volume is mounted at `/var/lib/etcd`.
+
+```yaml title="File: storage_config.yml"
+local_storage:
+  - name: "etcd_disk"
+    purpose: "etcd"
+    functional_group_prefix: ["service_kube_control_plane"]
+    disk_type: "boss"
+    fs_type: "xfs"
+    mount_options: "noatime"
+    extra_mounts:
+      - name: "scratch"
+        mount_point: "/mnt/scratch"
+        percentage: 20
+        fs_type: "xfs"
+        mount_options: "defaults,nofail"
+```
+
+Each `extra_mounts` item has these keys:
+
+| Key | Required | Description |
+|---|---|---|
+| `name` | No | Name of the logical volume. Default: `extra_lv<index>`. Must be unique across the mounts. |
+| `mount_point` | Yes | Absolute mount path, for example `/mnt/scratch`. |
+| `percentage` | No | Percentage of the volume group (1 to 99) for this mount. Either every extra mount sets `percentage`, or none does and the extra mounts share the space equally. The extra percentages must add up to less than 100 so that space remains for ETCD. |
+| `fs_type` | No | `ext4` or `xfs`. Default: the `fs_type` of the ETCD entry. |
+| `mount_options` | No | Mount options. Default: `defaults,nofail`. |
+
+!!! warning
+
+    Do not set an `extra_mounts` path of `/var/lib/kubelet` when the cluster
+    uses the default per-node NFS sub-mount for the kubelet. A local volume
+    mounted over the active NFS mount hides the NFS content and can cause
+    cluster join failures.
 
 Input validation rejects these configurations before any node changes:
 
@@ -247,6 +291,12 @@ Input validation rejects these configurations before any node changes:
   covered by more than one override, or an IP range that is not valid, that
   covers no mapped node, or that is used without `enabled: false`.
 - `fs_type` or `mount_point` on a `kafka` entry.
+- `extra_mounts` on a `kafka` entry.
+- `target_id` without `slot`.
+- An `etcd` `node_overrides` node that is not mapped to a control plane group in
+  `pxe_mapping_file.csv`. The message is
+  `node_overrides '<IP>' in '<entry_name>' is not in group 'service_kube_control_plane'`.
+  See [ETCD Storage Configuration](../ClusterRequirements/kubernetes_requirements.md#etcd-storage-configuration).
 
 !!! note
 

@@ -44,6 +44,41 @@ ETCD storage is on NFS unless you declare a local disk for it. To store ETCD on 
 - Minimum disk size of 20 GB for ETCD data partition
 - The ETCD disk and the Kafka disk must be separate disks. See [Configure Kafka on Local Storage](../../HowTo/orchestrator/configure_kafka_local_storage.md).
 
+### Control plane disk alignment
+
+When `local_storage` declares an `etcd` entry, every node in the
+`service_kube_control_plane` group needs the dedicated local disk.
+
+Every IP address in the `node_overrides` of an `etcd` entry must be mapped to a
+control plane group in `pxe_mapping_file.csv`. If an address is mapped to
+`service_kube_node`, input validation stops with the message
+`storage_config.yml: node_overrides '<IP>' in 'etcd_disk' is not in group 'service_kube_control_plane'`.
+
+To move a role between physical nodes, for example to use a server with a BOSS
+card as a control plane node instead of a worker:
+
+1. In `pxe_mapping_file.csv`, assign the node to `service_kube_control_plane`.
+2. In `storage_config.yml`, update the `node_overrides` of the `etcd` entry to
+   the admin IP address of the new control plane node.
+3. Validate the inputs before you provision:
+
+    ```bash title="Run on: OIM"
+    ./omnia.sh --run orchestrator --tags validate
+    ```
+
+### ETCD disk layout
+
+Orchestrator places the local ETCD disk in the LVM volume group
+`omnia-etcd-vg`:
+
+- Without `extra_mounts`, the logical volume `etcd_lv0` uses 100% of the volume
+  group and is mounted at `/var/lib/etcd`.
+- With `extra_mounts`, `etcd_lv0` uses the remaining percentage. The additional
+  logical volumes are mounted with `nofail` unless you set other mount options.
+  See [Extra mounts on the ETCD disk](../Configuration/storage_config.md#extra-mounts-on-the-etcd-disk).
+- When a node restarts, it activates the volume group and mounts the existing
+  volumes. It does not format the disk again or remove data.
+
 ## Shared Storage Requirements
 
 Service Kubernetes requires shared storage mounts for persistent storage, Helm chart distribution, and shared application data. Omnia uses NFS mounts for the service K8s cluster.

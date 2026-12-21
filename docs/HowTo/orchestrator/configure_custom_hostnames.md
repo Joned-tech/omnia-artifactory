@@ -83,7 +83,9 @@ For `nid000`, this expression evaluates to `0`. A NID of `0` is not valid in SMD
 SMD requires every node to have a NID. For a NID hostname, Omnia takes the NID from the hostname. For a custom hostname, Omnia assigns the NID automatically:
 
 - Omnia finds the highest NID among the NID hostnames in the PXE mapping file.
-- Each custom hostname receives an automatically assigned NID that is higher than that number. If the file contains only custom hostnames, the assigned NIDs start at `1`.
+- Custom hostnames receive unique, sequential integer NIDs that start at `max(NID) + 1`, in the order in which the custom hostnames appear in `pxe_mapping_file.csv`. If the file contains only custom hostnames, the assigned NIDs start at `1`.
+
+For example, if the file contains `nid1000`, `gpu-worker-01`, and `login-server` in this order, the nodes receive NIDs `1000`, `1001`, and `1002`.
 
 !!! note
 
@@ -95,7 +97,7 @@ SMD requires every node to have a NID. For a NID hostname, Omnia takes the NID f
 
 !!! note "Leading zeros"
 
-    Leading zeros are allowed after `nid` when the number is positive, for example `nid007` or `nid0001`. Omnia removes the leading zeros to derive the NID, so `nid001` and `nid0001` both resolve to NID `1`. Use only one hostname for each NID number.
+    Leading zeros are allowed after `nid` when the number is positive, for example `nid007` or `nid0001`. Omnia removes the leading zeros to derive the NID, so `nid001` and `nid0001` both have NID `1`. Validation rejects mapping files with colliding numeric NIDs. For example, a file that contains both `nid001` and `nid0001` is rejected as duplicate NID `1`.
 
 !!! note "Backward compatibility"
 

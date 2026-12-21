@@ -12,7 +12,7 @@ This page documents the hostname constraints that Omnia enforces on all cluster 
 | **Lowercase only** | Uppercase letters are rejected by the Orchestrator PXE mapping validator. |
 | **No domain suffix** | Use `slurm-ctrl-01`, not `slurm-ctrl-01.hpc.example.com`. The OIM domain is configured through `SYSTEM_DOMAIN_NAME` in `omnia.env`. |
 | **No underscores** | Use hyphens instead: `slurm-node-01`, not `slurm_node_01`. |
-| **Unique** | Every hostname in the PXE mapping file must be unique. Also use only one NID hostname for each number: `nid001` and `nid0001` resolve to the same NID. |
+| **Unique** | All hostnames must be unique strings, and all NID numbers must be unique integers (for example, `nid001` and `nid0001` are rejected as duplicate NID 1). |
 | **Cluster DNS format** | When `dns_enabled: true` (the default), both custom hostnames (such as `gpu-worker-01`, `storage-node-a`, `login-server`, or `slurm-ctrl-01`) and NID hostnames (such as `nid001` or `nid1000`) are fully supported and can be mixed in the same cluster. When `dns_enabled: false`, hostnames resolve through `/etc/hosts`. |
 | **Reserved NID format** | A hostname that matches `^nid\d+$` (`nid` followed exclusively by digits) is reserved for NID naming. A custom hostname cannot use this format. |
 | **No zero-number NIDs** | When `dns_enabled: true`, `nid0`, `nid00`, `nid000`, and `nid0000` are rejected before provisioning starts, because OpenCHAMI State Management Database (SMD) requires a positive integer NID. |

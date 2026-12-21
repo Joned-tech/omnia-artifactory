@@ -167,8 +167,8 @@ Generated producer outputs remain authoritative.
 are required for each node. With `dns_enabled: true` (the default), `HOSTNAME`
 must match either the reserved NID format (`nid` followed by a non-zero number,
 such as `nid1`, `nid001`, or `nid1000`) or be a valid RFC 1123 custom hostname
-(lowercase letters, digits, and hyphens; it must start and end with a letter or
-digit). Zero-number NIDs, such as `nid0` and `nid000`, are rejected. See
+(lowercase letters, digits, and hyphens; it must start with a letter and end
+with a letter or digit). Zero-number NIDs, such as `nid0` and `nid000`, are rejected. See
 [Hostname Requirements](../Appendices/hostname_requirements.md).
 `SERVICE_TAG` is optional, but a nonempty value
 must be alphanumeric and unique. Physical PXE operations also use the BMC

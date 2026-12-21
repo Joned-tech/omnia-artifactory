@@ -12,11 +12,11 @@ This page documents the hostname constraints that Omnia enforces on all cluster 
 | **Lowercase only** | Uppercase letters are rejected by the Orchestrator PXE mapping validator. |
 | **No domain suffix** | Use `slurm-ctrl-01`, not `slurm-ctrl-01.hpc.example.com`. The OIM domain is configured through `SYSTEM_DOMAIN_NAME` in `omnia.env`. |
 | **No underscores** | Use hyphens instead: `slurm-node-01`, not `slurm_node_01`. |
-| **Unique** | Every hostname in the PXE mapping file must be unique. |
+| **Unique** | Every hostname in the PXE mapping file must be unique. Also use only one NID hostname for each number: `nid001` and `nid0001` resolve to the same NID. |
 | **Cluster DNS format** | When `dns_enabled: true` (the default), both custom hostnames (such as `gpu-worker-01`, `storage-node-a`, `login-server`, or `slurm-ctrl-01`) and NID hostnames (such as `nid001` or `nid1000`) are fully supported and can be mixed in the same cluster. When `dns_enabled: false`, hostnames resolve through `/etc/hosts`. |
 | **Reserved NID format** | A hostname that matches `^nid\d+$` (`nid` followed exclusively by digits) is reserved for NID naming. A custom hostname cannot use this format. |
-| **No zero-number NIDs** | `nid0`, `nid00`, `nid000`, and `nid0000` are rejected before provisioning starts, because OpenCHAMI State Management Database (SMD) requires a positive integer NID. |
-| **NID-prefixed custom names** | A name that has letters or hyphens after `nid`, such as `nidhogg`, `nidus-compute`, or `nidserver-01`, does not match `^nid\d+$` and is a valid custom hostname. |
+| **No zero-number NIDs** | When `dns_enabled: true`, `nid0`, `nid00`, `nid000`, and `nid0000` are rejected before provisioning starts, because OpenCHAMI State Management Database (SMD) requires a positive integer NID. |
+| **NID-prefixed custom names** | A name that has letters or hyphens after `nid`, such as `nidhogg`, `nidus-compute`, `nid-slurm`, or `nidserver-01`, does not match `^nid\d+$` and is a valid custom hostname. |
 | **No reserved names** | Avoid `localhost`, `gateway`, `dns`, or system service names. | 
 
 !!! note "OIM name"
@@ -34,10 +34,11 @@ The following table lists the hostname formats that the PXE mapping validator ac
 | 4+ digit NID | `nid1000`, `nid6000` | ✓ | Reserved NID format with a positive number. |
 | Zero-number NID | `nid0`, `nid00`, `nid000` | ✗ | SMD requires a positive integer NID. |
 | Custom hostname | `gpu-worker-01`, `login-server` | ✓ | Valid RFC 1123 hostname that is not in the NID format. |
-| NID-prefixed custom | `nidhogg`, `nidus-compute` | ✓ | Letters or hyphens after `nid`, so the name does not match `^nid\d+$`. |
+| NID-prefixed custom | `nidhogg`, `nidus-compute`, `nid-slurm` | ✓ | Letters or hyphens after `nid`, so the name does not match `^nid\d+$`. |
 | Uppercase letters | `GPU-Worker-01`, `NID001` | ✗ | Uppercase letters. |
 | Symbols or underscore | `worker_01`, `gpu@node` | ✗ | Only letters, digits, and hyphens are allowed. |
-| Leading or trailing hyphen | `-worker-01`, `worker-01-` | ✗ | The name must start and end with a letter or a digit. |
+| Leading digit | `01-worker`, `1node` | ✗ | The name must start with a lowercase letter. |
+| Leading or trailing hyphen | `-worker-01`, `worker-01-` | ✗ | The name must start with a letter and end with a letter or a digit. |
 | Length > 63 characters | 64 or more characters | ✗ | Exceeds 63 characters. |
 
 More examples:

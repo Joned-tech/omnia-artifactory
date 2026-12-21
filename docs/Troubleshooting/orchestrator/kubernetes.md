@@ -179,7 +179,8 @@ Issues related to the Kubernetes service cluster, including image pulls, pod sch
     - `virtual_ip_address` is a host name that is not published by Omnia and that
       your site DNS does not resolve, or cluster DNS is disabled
       (`dns_enabled: false`) and the nodes have no `/etc/hosts` entry for it.
-    - A separate IPv6 endpoint field was added. The endpoint is one field.
+    - `virtual_ip_address` is an IPv6-only address, or a host name that resolves only to IPv6. IPv6-only clusters are not supported.
+    - `virtual_ip_address` is a host name and `k8s_vip_hostname` is set to a different name.
     - kube-vip does not answer on a declared family, for example when the VIP is
       already in use or is not on the admin subnet.
 
@@ -192,13 +193,13 @@ Issues related to the Kubernetes service cluster, including image pulls, pod sch
         ```
 
     2. Publish the name on your site DNS, enter an IP address in
-       `virtual_ip_address`, or add the entry to `/etc/hosts` on the OIM and the
+       `virtual_ip_address`, remove the conflicting `k8s_vip_hostname`, or add the entry to `/etc/hosts` on the OIM and the
        nodes when cluster DNS is disabled.
     3. Check each family on a control-plane node:
 
         ```bash title="Run on: control-plane node"
-        curl -4 -sk -o /dev/null -w '%{http_code}\n' https://<cluster-api-host-name>:6443/livez
-        curl -6 -sk -o /dev/null -w '%{http_code}\n' https://<cluster-api-host-name>:6443/livez
+        curl -4 --cacert /etc/kubernetes/pki/ca.crt -s -o /dev/null -w '%{http_code}\n' https://<cluster-api-host-name>:6443/livez
+        curl -6 --cacert /etc/kubernetes/pki/ca.crt -s -o /dev/null -w '%{http_code}\n' https://<cluster-api-host-name>:6443/livez
         ```
 
     4. Correct `virtual_ip_address` or the network configuration, and rerun the

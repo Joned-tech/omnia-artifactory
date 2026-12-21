@@ -7,13 +7,9 @@ Use human-readable hostnames, such as `gpu-worker-01` or `login-server`, togethe
 When `dns_enabled: true` (the default) in `orchestrator_config.yml`, the `HOSTNAME` column of `pxe_mapping_file.csv` accepts two kinds of hostnames. You can use either kind, or mix both in the same cluster:
 
 - **NID hostnames**: `nid` followed only by digits, such as `nid1`, `nid001`, or `nid1000`. The OpenCHAMI State Management Database (SMD) assigns the node a positive integer NID, and CoreSMD resolves the hostname dynamically.
-- **Custom hostnames**: any valid RFC 1123 hostname that is not in the NID format, such as `gpu-worker-01`, `storage-node-a`, `login-server`, or `slurm-ctrl-01`.
+- **Custom hostnames**: any valid RFC 1123 hostname that is not in the NID format (`^nid\d+$`), such as `gpu-worker-01`, `storage-node-a`, `login-server`, `slurm-ctrl-01`, or NID-prefixed names like `nid-slurm` or `nidhogg`.
 
 No additional configuration flag is needed. Omnia detects the format of each hostname and configures DHCP, DNS, and cloud-init so that they agree on the name of every node.
-
-!!! note
-
-    Earlier guidance stated that custom hostnames require `dns_enabled: false`. That restriction no longer applies. Custom hostnames are fully supported with Cluster DNS enabled.
 
 ## How Omnia handles each hostname type
 

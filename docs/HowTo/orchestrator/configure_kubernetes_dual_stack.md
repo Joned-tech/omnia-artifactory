@@ -87,7 +87,7 @@ service_k8s_cluster:
     k8s_cni: "calico"
     # IPv4 range first, IPv6 range second
     k8s_service_addresses: "10.233.0.0/18,2001:db8:233::/112"
-    k8s_pod_network_cidr: "10.233.64.0/18,2001:db8:233:64::/56"
+    k8s_pod_network_cidr: "10.233.64.0/18,2001:db8:233:64::/64"
     # Structured MetalLB pools. Takes precedence over pod_external_ip_range.
     pod_external_ip_ranges:
       - name: "default"
@@ -104,7 +104,7 @@ service_k8s_cluster:
 | Parameter | Dual-stack rule |
 |---|---|
 | `k8s_service_addresses`, `k8s_pod_network_cidr` | Accept an IPv4 range and an IPv6 range. List the IPv4 range first; IPv4 is the primary family. Prefix lengths must be valid, and the ranges must not overlap the node network. |
-| `virtual_ip_address` | The cluster API endpoint. Accepts an IPv4 address, a dual-stack comma-separated pair (`<ipv4_vip>,<ipv6_vip>`, IPv4 first), or a pre-configured host name that resolves to at least an IPv4 address. An IPv6-only VIP, or a host name that resolves only to AAAA records, is rejected. Existing IPv4 values stay valid. |
+| `virtual_ip_address` | The cluster API endpoint. Accepts an IPv4 address, a dual-stack comma-separated pair (`<ipv4_vip>,<ipv6_vip>`, IPv4 first), or a pre-configured host name that resolves to at least an IPv4 address. An IPv6-only VIP, or a host name that resolves only to AAAA records, is rejected. Existing IPv4 values stay valid. When you supply a dual-stack pair, the IPv6 VIP must be a usable unicast address (global-unicast or ULA `fc00::/7`). Link-local (`fe80::/10`), loopback (`::1`), multicast, unspecified (`::`), and IPv4-mapped addresses are rejected. The IPv6 VIP must also sit within one of the IPv6 subnets declared for `admin_network` in `network_spec.yml`, so an admin IPv6 prefix must be configured. |
 | `k8s_vip_hostname` | Optional. The cluster API host name. The default is `k8s-api.<cluster_domain>`, where the cluster domain comes from `SYSTEM_DOMAIN_NAME`. It lets you name the endpoint without pre-publishing the name on your site DNS. |
 | `pod_external_ip_ranges` | Optional structured list of MetalLB pools. See [Load-balancer pools](#load-balancer-pools). |
 | `pod_external_ip_range` | Legacy single string pool. Still supported. |
@@ -186,7 +186,7 @@ In a flat cluster the Kubernetes Node name stays the IPv4-derived name that node
 |---|---|---|
 | Kubernetes (`kubeadm`, kubelet, API server) | Control plane and nodes | Dual-stack pod and Service ranges. The kubelet has both node addresses. The advertise address is IPv4. |
 | Calico (`k8s_cni: "calico"`) | Pod network | Address pools for both families. IPv6 forwarding is enabled on the nodes. |
-| Flannel (RoCE) | Pod network | Not used. Provisioning stages and applies Calico, and does not select Flannel from `k8s_cni`. |
+| Flannel (RoCE) | Pod network | Not used. Provisioning stages and applies Calico. Setting `k8s_cni: flannel` together with dual-stack CIDRs is not bypassed. L2 validation rejects it, because Flannel does not support dual-stack in Omnia. Set `k8s_cni: calico`. |
 | kube-vip | API endpoint VIP | IPv4, or an IPv4 and IPv6 pair. ARP is enabled, and IPv6 neighbor discovery is handled natively. An IPv6-only VIP is not supported. |
 | MetalLB | Service addresses | IPv4 and IPv6 pools in layer 2 mode. |
 | CoreDNS (cluster DNS) | Cluster DNS | Service on IPv4. Answers A and AAAA records. |

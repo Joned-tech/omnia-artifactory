@@ -44,6 +44,44 @@ ETCD storage is on NFS unless you declare a local disk for it. To store ETCD on 
 - Minimum disk size of 20 GB for ETCD data partition
 - The ETCD disk and the Kafka disk must be separate disks. See [Configure Kafka on Local Storage](../../HowTo/orchestrator/configure_kafka_local_storage.md).
 
+### Control plane disk alignment
+
+Every node that an `etcd` `node_overrides` item names must be a control plane node in the PXE mapping file. Input validation reads `pxe_mapping_file.csv` and requires that:
+
+- The `node` IP address of each override in a `purpose: etcd` entry appears in the `ADMIN_IP` column of `pxe_mapping_file.csv`.
+- The `FUNCTIONAL_GROUP_NAME` of that row belongs to the groups in the entry's `functional_group_prefix`, normally `service_kube_control_plane`.
+
+If a node does not meet these rules, validation stops before any node changes with a message like this one:
+
+```text
+storage_config.yml: node_overrides '10.60.0.21' in 'etcd_disk' is not in group 'service_kube_control_plane'.
+```
+
+This happens when you change the role of a node in the PXE mapping file, for example when you swap a control plane node and a worker node, but leave the old `node_overrides` in `storage_config.yml`. To swap the roles of two nodes:
+
+1. In `pxe_mapping_file.csv`, change the `FUNCTIONAL_GROUP_NAME` of both nodes.
+2. In `storage_config.yml`, remove the `node_overrides` item of the node that is no longer a control plane node from the `etcd` entry. Add an item for the node that becomes a control plane node, with the `disk_id` or `slot` of its ETCD disk.
+3. Do the same in the `kafka` entry for the nodes that move to or from the worker group.
+4. Run the Orchestrator `validate` operation and fix every reported error before you provision the nodes. See [Set up Service Kubernetes](../../HowTo/orchestrator/deploy_kubernetes.md).
+
+!!! note
+
+    This check runs only when the PXE mapping file exists and is valid. An ETCD disk and a Kafka disk on one node must be separate disks.
+
+### ETCD disk layout
+
+When a `purpose: etcd` entry is declared, Orchestrator uses the whole ETCD disk as one LVM physical volume:
+
+| Item | Value |
+|---|---|
+| Volume group | `omnia-etcd-vg` |
+| ETCD logical volume | `etcd_lv0`, mounted at `/var/lib/etcd` |
+| Extra logical volumes | `extra_lv1`, `extra_lv2`, and so on, or the `name` that you set, one for each `extra_mounts` item |
+
+- Without `extra_mounts`, `etcd_lv0` uses 100 percent of the disk.
+- With `extra_mounts`, each extra mount uses its `percentage`. If you omit `percentage` on every item, the disk is split equally across ETCD and the extra mounts. `etcd_lv0` keeps the rest. See [Extra mounts on the ETCD disk](../Configuration/storage_config.md#extra-mounts-on-the-etcd-disk).
+- Orchestrator writes `/etc/fstab` entries for every logical volume. After a reboot, the node reactivates `omnia-etcd-vg` and remounts the volumes. A reboot never wipes the disk.
+
 ## Shared Storage Requirements
 
 Service Kubernetes requires shared storage mounts for persistent storage, Helm chart distribution, and shared application data. Omnia uses NFS mounts for the service K8s cluster.

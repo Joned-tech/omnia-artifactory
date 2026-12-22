@@ -611,7 +611,9 @@ playbook imports the phase playbooks below `playbooks/build/`,
 ???+ note "Symptom"
 
     The aarch64 precheck stops before any build. The message names the aarch64
-    host, the OIM host name, and the name resolution prerequisite.
+    host, the OIM host name, and the name resolution prerequisite. The exact
+    message is pending Story
+    [#1926](https://eos2git.cec.lab.emc.com/AI-Engineering/Omnia_Spec/issues/1926).
 
 ??? note "Cause"
 
@@ -641,8 +643,8 @@ playbook imports the phase playbooks below `playbooks/build/`,
 
     `prepare` or `build` fails with an error that names the IPv6 address and the
     port (`9000` for MinIO, `5000` for the registry), although the IPv4 check
-    passes. Or the run stops and states that setup must be rerun to enable the
-    dual-stack container network.
+    passes. Or the run stops with a message to run setup (`omnia.sh -s`) to
+    enable the dual-stack container network.
 
 ??? note "Cause"
 
@@ -667,7 +669,9 @@ playbook imports the phase playbooks below `playbooks/build/`,
 
 ???+ note "Symptom"
 
-    Validation fails with a message that IPv6 literals must be bracketed.
+    Validation fails with the message "contains an unbracketed IPv6 literal.
+    IPv6 addresses in URLs must be enclosed in brackets, e.g.
+    https://[fd00::200]:9021."
 
 ??? note "Cause"
 
@@ -682,8 +686,8 @@ playbook imports the phase playbooks below `playbooks/build/`,
 
 ???+ note "Symptom"
 
-    - Validation fails with a message that the boot endpoint must be reachable
-      over IPv4.
+    - Validation fails with a message that the endpoint contains an IPv6
+      literal and that the boot endpoint must be reachable over IPv4.
     - The run prints a warning that names an ignored `boot_endpoint_url`, pauses
       for 10 seconds, and continues.
     - Orchestrator stops before any node boots because the root file system
@@ -710,19 +714,21 @@ playbook imports the phase playbooks below `playbooks/build/`,
 
 ???+ note "Symptom"
 
-    The build fails validation. The message names the missing component and the
-    functional group.
+    The build fails validation with the message "Image lacks \<component\>.
+    Post-boot static IPv6 needs NetworkManager, nmcli and the cloud-init
+    NetworkManager integration in every image." The message names the missing
+    component and the image, which is `base image` or the functional group name.
 
 ??? note "Cause"
 
     Each image must contain NetworkManager, `nmcli`, and the cloud-init
     NetworkManager integration, so that nodes can configure static IPv6 after
-    boot. The package groups of the functional group do not provide one of them.
+    boot. The image does not contain the `NetworkManager` package or the `cloud-init` package.
 
 ??? note "Resolution"
 
-    1. Add the package group that provides the named component to the catalog or
-       to `package_groups.yml` for that functional group. See
+    1. Add the package to `base_packages`, to the functional group, or to the
+       catalog. See
        [Package groups](../../Reference/Configuration/package_groups.md).
     2. Rerun the build.
 
@@ -749,7 +755,8 @@ playbook imports the phase playbooks below `playbooks/build/`,
 
 ???+ note "Symptom"
 
-    Validation fails for `external_oci_registry.registry_host`, and the message
+    Validation fails for `external_oci_registry.registry_host` (pending the
+    rename story [#2138](https://eos2git.cec.lab.emc.com/AI-Engineering/Omnia_Spec/issues/2138)), and the message
     states that the host must be given without brackets or that the host must be
     a global unicast or unique-local IPv6 address.
 

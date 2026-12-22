@@ -2,7 +2,7 @@
 
 ## Overview
 
-Image Build Manager runs MinIO (port `9000`, console `9001`) and the local container registry (port `5000`) on the Omnia Infrastructure Manager (OIM). When the OIM is dual-stack, both services answer over IPv4 and IPv6. Build hosts and nodes address them by the OIM host name in every deployment, dual-stack or IPv4-only.
+Image Build Manager runs MinIO (port `9000`, console `9001`) and the local container registry (port `5000`) on the Omnia Infrastructure Manager (OIM). When the OIM is dual-stack, both services answer over IPv4 and IPv6. Build hosts and nodes address them by the OIM host name in every deployment, dual-stack or IPv4-only. The OIM host name is the value of `SYSTEM_OIM_HOSTNAME`.
 
 Image Build Manager does the following:
 
@@ -34,7 +34,7 @@ Because nodes fetch the root file system by the S3 host name, cluster DNS must r
 
 ### External S3 endpoint
 
-A user-provided endpoint (for example PowerScale) is passed through unchanged as `endpoint_url`. Use a host name, an IPv4 address, or an IPv6 address in brackets, for example `https://[fd00::200]:9021`. An IPv6 address without brackets fails validation with a message that IPv6 literals must be bracketed. Image Build Manager keeps the brackets in the client configuration that it derives, for example `host_base = [fd00::200]:9021` in the `s3cmd` configuration.
+A user-provided endpoint (for example PowerScale) is passed through unchanged as `endpoint_url`. Use a host name, an IPv4 address, or an IPv6 address in brackets, for example `https://[fd00::200]:9021`. An IPv6 address without brackets fails validation with the message "contains an unbracketed IPv6 literal. IPv6 addresses in URLs must be enclosed in brackets, e.g. https://[fd00::200]:9021." Image Build Manager keeps the brackets in the client configuration that it derives, for example `host_base = [fd00::200]:9021` in the `s3cmd` configuration.
 
 When `endpoint_url` is an IPv6 address, also set `s3_configurations.boot_endpoint_url` to a host name that has an A record, or to an IPv4 address:
 
@@ -51,10 +51,14 @@ The local registry serves plain HTTP. Build hosts address it as `<OIM host name>
 
 ## Prerequisites
 
-- Enable dual-stack on the OIM. See [Enable or disable dual-stack](../main/configure_environment.md#enable-or-disable-dual-stack-optional). The run fails, and states that setup must be rerun, if the default Podman network has no IPv6 subnet.
+- Enable dual-stack on the OIM. See [Enable or disable dual-stack](../main/configure_environment.md#enable-or-disable-dual-stack-optional). The run fails, and tells you to run setup (`omnia.sh -s`), if the default Podman network has no IPv6 subnet.
 - Allow TCP ports `9000`, `9001`, and `5000` over IPv6 in the OIM firewall, the same way you allow them over IPv4.
 - Make sure the OIM host name resolves on every build host and node. The OIM resolves it through the Omnia-managed `/etc/hosts` entry. Nodes resolve it through the cluster DNS of the OIM.
-- **aarch64 builds:** make sure the aarch64 build host resolves the OIM host name, through DNS or through an `/etc/hosts` entry. When the run writes the entry, it carries every declared OIM address: the IPv4 address and, in a dual-stack deployment, the IPv6 address. After the entry, the run checks that the OIM answers by that name and fails early with an error when it does not. If the host cannot resolve the name, the precheck stops before any build and names the host, the OIM host name, and this prerequisite.
+- **aarch64 builds:** make sure the aarch64 build host resolves the OIM host name, through DNS or by letting the run write the entry. In the aarch64 prepare phase, the run writes an `/etc/hosts` entry on the host when the host has no DNS entry for the OIM host name. The entry carries the OIM IPv4 address and, when IPv6 is declared, the OIM IPv6 address. The run then checks that the OIM answers by that name and fails early with an error when it does not.
+
+    !!! note "Pending code change"
+
+        In the current code, the run writes only the IPv4 line, and a failed `ping` only warns. The behavior in this prerequisite is pending Story [#1926](https://eos2git.cec.lab.emc.com/AI-Engineering/Omnia_Spec/issues/1926).
 
     ```bash title="Run on: aarch64 build host"
     getent ahosts <OIM-host-name>
@@ -62,7 +66,7 @@ The local registry serves plain HTTP. Build hosts address it as `<OIM host name>
 
     If the command returns nothing, add the name to the DNS that the host uses, or add a line for each OIM address to `/etc/hosts` on the host.
 
-- Make sure the package groups that build the images include the post-boot IPv6 components. See [IPv6 components in images](#ipv6-components-in-images).
+- Make sure the images include the post-boot IPv6 components. See [IPv6 components in images](#ipv6-components-in-images).
 
 ## Set the build host and registry addresses
 
@@ -81,7 +85,13 @@ If you set only `aarch64_inventory_host_ip`, validation passes with a warning th
 
 ### `external_oci_registry.registry_host`
 
-`registry_host` accepts a DNS host name, an IPv4 address, or an IPv6 address. Enter an IPv6 address without brackets. Image Build Manager adds the brackets in registry URLs and image references, for example `[fd00::90]:443/<namespace>/<image>`. A value that you enter in brackets fails validation. The IPv6 address must be global unicast or unique-local; link-local, loopback, multicast, unspecified, IPv4-mapped, site-local, and reserved ranges are rejected.
+`registry_host` accepts a DNS host name, an IPv4 address, or an IPv6 address. Enter an IPv6 address without brackets. Image Build Manager adds the brackets in registry URLs and image references, for example `[fd00::90]:443/<namespace>/<image>`. A value that you enter in brackets fails validation. `registry_host` is a new field in this release, with no alias for an earlier name.
+
+!!! note "Pending rename"
+
+    In the current code, the field is still named `registry_hostname`. The `registry_host` name in this page depends on the rename story [#2138](https://eos2git.cec.lab.emc.com/AI-Engineering/Omnia_Spec/issues/2138). The Utils field `registry_hostname` is a different field and is not changed here.
+
+Image Build Manager pushes to the external registry with `regctl`, which accepts a bracketed IPv6 registry reference. Podman does not: `podman pull "[fd00::90]:443/<namespace>/<image>"` fails with "invalid reference format". The `external_reference` that Image Build Manager records for an IPv6 registry therefore cannot be pulled with Podman. The IPv6 address must be global unicast or unique-local; link-local, loopback, multicast, unspecified, IPv4-mapped, site-local, and reserved ranges are rejected.
 
 ```yaml title="File: /opt/omnia/image_build_manager/input/project_default/image_build_config.yml"
 external_oci_registry:
@@ -97,7 +107,15 @@ With `tls_verify: true`, the registry certificate must name the form that you co
 
 Every image must contain what a node needs to configure a static IPv6 address on the admin interface after boot: NetworkManager, the `nmcli` tool, and the cloud-init NetworkManager integration. DHCPv6 is not used, so no DHCPv6 client is required.
 
-Image Build Manager checks the package-group entries that provide these components for the target OS, rather than fixed package names, so the check holds across RHEL 10 minor releases. If a component is missing, the build fails validation and the message names the missing component and the functional group. Add the package group that provides the component to the catalog or to `package_groups.yml`, and rerun the build.
+Image Build Manager checks that each image contains the following packages:
+
+| Component | Package |
+|---|---|
+| NetworkManager | `NetworkManager` |
+| `nmcli` | `NetworkManager` (provides `nmcli`) |
+| cloud-init NetworkManager integration | `cloud-init` |
+
+If a component is missing, the build fails validation with the message "Image lacks \<component\>. Post-boot static IPv6 needs NetworkManager, nmcli and the cloud-init NetworkManager integration in every image. Add one of these packages…". The image in the message is `base image` or the functional group name. Add the package to `base_packages`, to the functional group, or to the catalog, and rerun the build. An OS other than RHEL is reported as "not validated".
 
 ## Enable dual-stack for image builds
 
@@ -111,7 +129,7 @@ Image Build Manager checks the package-group entries that provide these componen
     ./omnia.sh --run image_build_manager --tags build
     ```
 
-    The preparation checks the IPv4 address and the IPv6 address of MinIO and the registry separately. It stops, naming the IPv6 address and the port, if either family fails, even when the other family works. The run output lists the address families that MinIO and the registry serve and the endpoint that it writes to `build_status.yml`.
+    The preparation checks the IPv4 address and the IPv6 address of MinIO and the registry separately. It stops, naming the IPv6 address and the port, if either family fails, even when the other family works. The `prepare` run prints the address families that MinIO and the registry serve, or states that no IPv6 is served. The `build` run prints `endpoint_url` and `boot_endpoint_url`.
 
 ## Verification
 

@@ -355,9 +355,17 @@ Input validation rejects an `extra_mounts` list in these cases:
 
 !!! warning "Do not mount `/var/lib/kubelet` on an existing cluster"
 
-    Extra mounts are intended for fresh installations. If a path in
-    `extra_mounts` is already mounted from another source, such as NFS, the node
-    unmounts it and mounts the local logical volume in its place. Do not use
+    Declare `extra_mounts` only for fresh installations. The node creates the
+    logical volumes for `extra_mounts` only at first boot after provisioning,
+    when it prepares the disk. On a reboot, the node only reattaches logical
+    volumes that already exist and never creates new ones. If you add
+    `extra_mounts` to a node that is already provisioned, the logical volumes do
+    not exist and the mount fails.
+
+    If a path in `extra_mounts` is already mounted from another source, such as
+    NFS, the node unmounts it and mounts the local logical volume in its place.
+    For example, the control plane cloud-init always adds an NFS entry for
+    `/var/lib/kubelet`, and `extra_mounts` replaces that entry. Do not use
     `/var/lib/kubelet`, `/etc/kubernetes`, or any other path that a running
     cluster already uses, because the data on the previous mount is no longer
     visible. Also do not declare a mount that conflicts with another mount for

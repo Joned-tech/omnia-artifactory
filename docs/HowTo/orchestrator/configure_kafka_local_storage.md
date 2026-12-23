@@ -94,7 +94,7 @@ Kafka pods on local storage run as user and group ID 1001, and the pod
 
 ### Discover the disks before you configure
 
-Use the commands in this section to find the serial number, the WWN, the PCIe slot, and the SCSI target ID of each disk. You need the values for `disk_id`, `slot`, and `target_id` in `storage_config.yml`. Run the commands on a node that has the same hardware as the nodes you will provision, for example from a booted Linux image or an existing node of the same model.
+Use the commands in this section to find the serial number, the WWN, the PCIe slot, and the SCSI target ID of each disk. You need the values for `disk_id`, `slot`, and `target_id` in `storage_config.yml`. Run the commands on a node that has the same hardware as the nodes you will provision, for example from a booted Linux image or an existing node of the same model. These are the same `lsblk`, `dmidecode`, and `lspci` queries that the node runs through `local-disk-prep.sh` when it resolves a disk at first boot. Omnia provides no separate disk detection script.
 
 1. Load the kernel storage drivers, so that the disks behind RAID and NVMe controllers are visible:
 

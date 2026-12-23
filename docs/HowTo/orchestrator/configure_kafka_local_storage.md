@@ -110,7 +110,7 @@ Before you write `storage_config.yml`, you can list the block devices, PCIe slot
 
     ```bash title="Run on: OIM"
     source /etc/profile.d/omnia-env.sh
-    python3 detect-disks.py \
+    python3 <path_to_disk_discovery_utility> \
       --pxe-csv "$OMNIA_DATA_PATH/orchestrator/input/$OMNIA_PROJECT_NAME/pxe_mapping_file.csv"
     ```
 

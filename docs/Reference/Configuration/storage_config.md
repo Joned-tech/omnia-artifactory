@@ -241,45 +241,6 @@ Each `node_overrides` item has these keys:
 | `disk_identity` | Optional. Overrides the entry's `disk_identity` for the node. |
 | `enabled` | Optional. `false` declares a node without a Kafka disk. The node joins Kubernetes, reports the status `disabled`, changes no disk, and never receives the Kafka label. When `enabled` is `false`, do not set `disk_id`, `disk_type`, `disk_identity`, `slot`, or `target_id`. Not allowed for `etcd`. |
 
-### Extra mounts on the ETCD disk
-
-For a `purpose: etcd` entry, `extra_mounts` carves additional logical volumes
-from the ETCD disk. Orchestrator places the disk in the volume group
-`omnia-etcd-vg`. The ETCD logical volume is mounted at `/var/lib/etcd`.
-
-```yaml title="File: storage_config.yml"
-local_storage:
-  - name: "etcd_disk"
-    purpose: "etcd"
-    functional_group_prefix: ["service_kube_control_plane"]
-    disk_type: "boss"
-    fs_type: "xfs"
-    mount_options: "noatime"
-    extra_mounts:
-      - name: "scratch"
-        mount_point: "/mnt/scratch"
-        percentage: 20
-        fs_type: "xfs"
-        mount_options: "defaults,nofail"
-```
-
-Each `extra_mounts` item has these keys:
-
-| Key | Required | Description |
-|---|---|---|
-| `name` | No | Name of the logical volume. Default: `extra_lv<index>`. Must be unique across the mounts. |
-| `mount_point` | Yes | Absolute mount path, for example `/mnt/scratch`. |
-| `percentage` | No | Percentage of the volume group (1 to 99) for this mount. Either every extra mount sets `percentage`, or none does and the extra mounts share the space equally. The extra percentages must add up to less than 100 so that space remains for ETCD. |
-| `fs_type` | No | `ext4` or `xfs`. Default: the `fs_type` of the ETCD entry. |
-| `mount_options` | No | Mount options. Default: `defaults,nofail`. |
-
-!!! warning
-
-    Do not set an `extra_mounts` path of `/var/lib/kubelet` when the cluster
-    uses the default per-node NFS sub-mount for the kubelet. A local volume
-    mounted over the active NFS mount hides the NFS content and can cause
-    cluster join failures.
-
 Input validation rejects these configurations before any node changes:
 
 - A `local_storage` entry for a functional group outside the scope of its
